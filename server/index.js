@@ -190,6 +190,15 @@ app.use((req, res) => {
 });
 
 app.use((err, req, res, next) => {
+  // Erorile clientului au deja un cod 4xx în err.status (de exemplu express.json()
+  // la un corp care nu e JSON valid, sau la un corp prea mare). Nu sunt erori ale serverului.
+  const status = err.status ?? err.statusCode ?? 500;
+  if (status >= 400 && status < 500) {
+    const mesaj =
+      err.type === "entity.parse.failed" ? "Corpul cererii nu este JSON valid." : err.message;
+    return res.status(status).json({ error: mesaj });
+  }
+
   console.error(err);
   res.status(500).json({ error: "Eroare internă de server" });
 });
